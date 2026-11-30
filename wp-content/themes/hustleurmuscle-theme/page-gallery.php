@@ -103,22 +103,35 @@ $gallery_query = new WP_Query(
 						$video_file = hum_get_file_url( 'gallery_video_file', $gid );
 						$video_url  = hum_get_field( 'gallery_video_url', $gid, '' );
 						$raw_video  = $video_file ? $video_file : $video_url;
-						$embed_info = ( 'video' === $media_type && $raw_video ) ? hum_parse_video_embed( $raw_video ) : array( 'type' => 'none', 'src' => '', 'poster_fallback' => '' );
+						$embed_info = ( 'video' === $media_type && $raw_video ) ? hum_parse_video_embed( $raw_video ) : array( 'type' => 'none', 'src' => '', 'permalink' => '', 'poster_fallback' => '' );
 
-						$thumb_url = hum_get_image_url( 'gallery_photo', $gid, '', 'large' );
-						if ( '' === $thumb_url && has_post_thumbnail( $gid ) ) {
-							$thumb_url = get_the_post_thumbnail_url( $gid, 'large' );
+						$has_manual_cover = false;
+						$thumb_url        = hum_get_image_url( 'gallery_photo', $gid, '', 'large' );
+						if ( '' !== $thumb_url ) {
+							$has_manual_cover = true;
+						} elseif ( has_post_thumbnail( $gid ) ) {
+							$thumb_url        = (string) get_the_post_thumbnail_url( $gid, 'large' );
+							$has_manual_cover = '' !== $thumb_url;
 						}
+
+						if ( '' === $thumb_url && 'video' === $media_type && in_array( $embed_info['type'], array( 'instagram', 'iframe' ), true ) && $raw_video ) {
+							$auto_thumb_id = hum_fetch_remote_video_thumbnail( $gid, $raw_video, false );
+							if ( $auto_thumb_id > 0 ) {
+								$thumb_url = (string) wp_get_attachment_image_url( $auto_thumb_id, 'large' );
+							}
+						}
+
 						if ( '' === $thumb_url && ! empty( $embed_info['poster_fallback'] ) ) {
 							$thumb_url = $embed_info['poster_fallback'];
 						}
-						if ( '' === $thumb_url ) {
+
+						if ( '' === $thumb_url && 'photo' === $media_type ) {
 							$thumb_url = $theme_uri . '/assets/images/banner-gym.jpg';
 						}
 
 						$full_img_url = hum_get_image_url( 'gallery_photo', $gid, '', 'full' );
 						if ( '' === $full_img_url && has_post_thumbnail( $gid ) ) {
-							$full_img_url = get_the_post_thumbnail_url( $gid, 'full' );
+							$full_img_url = (string) get_the_post_thumbnail_url( $gid, 'full' );
 						}
 						if ( '' === $full_img_url ) {
 							$full_img_url = $thumb_url;
@@ -149,7 +162,8 @@ $gallery_query = new WP_Query(
 								data-media-type="<?php echo esc_attr( $media_type ); ?>"
 								data-img="<?php echo esc_url( $full_img_url ); ?>"
 								data-video-type="<?php echo esc_attr( $embed_info['type'] ); ?>"
-								data-video-src="<?php echo esc_url( $embed_info['src'] ); ?>">
+								data-video-src="<?php echo esc_url( $embed_info['src'] ); ?>"
+								data-video-permalink="<?php echo esc_url( $embed_info['permalink'] ); ?>">
 								<div class="gallery-media-wrap">
 									<span class="gallery-badge-cat"><?php echo esc_html( $cat_label ); ?></span>
 									<span class="gallery-badge-type<?php echo 'video' === $media_type ? ' is-video' : ''; ?>">
@@ -159,12 +173,23 @@ $gallery_query = new WP_Query(
 											<i class="fa-solid fa-camera me-1"></i> PHOTO
 										<?php endif; ?>
 									</span>
-									<?php if ( 'video' === $media_type && 'mp4' === $embed_info['type'] && ! has_post_thumbnail( $gid ) && '' === hum_get_image_url( 'gallery_photo', $gid, '' ) ) : ?>
+									<?php if ( 'video' === $media_type && ! $has_manual_cover && 'mp4' === $embed_info['type'] ) : ?>
 										<video class="gallery-thumb" muted playsinline preload="metadata">
-											<source src="<?php echo esc_url( $embed_info['src'] ); ?>">
+											<source src="<?php echo esc_url( $embed_info['src'] . '#t=0.1' ); ?>">
 										</video>
-									<?php else : ?>
+									<?php elseif ( '' !== $thumb_url ) : ?>
 										<img src="<?php echo esc_url( $thumb_url ); ?>" alt="<?php echo esc_attr( get_the_title() ); ?>" class="gallery-thumb">
+									<?php elseif ( 'video' === $media_type && 'instagram' === $embed_info['type'] ) : ?>
+										<div class="gallery-video-backdrop">
+											<i class="fa-brands fa-instagram"></i>
+											<span>INSTAGRAM REEL</span>
+										</div>
+										<iframe class="gallery-embed-preview" src="<?php echo esc_url( $embed_info['src'] ); ?>" loading="lazy" scrolling="no" tabindex="-1" aria-hidden="true" title="<?php echo esc_attr( get_the_title() ); ?>"></iframe>
+									<?php else : ?>
+										<div class="gallery-video-backdrop">
+											<i class="fa-solid fa-film"></i>
+											<span>VIDEO</span>
+										</div>
 									<?php endif; ?>
 									<div class="gallery-overlay">
 										<span class="gallery-action-circle">

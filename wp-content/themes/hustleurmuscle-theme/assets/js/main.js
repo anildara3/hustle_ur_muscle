@@ -416,6 +416,7 @@ jQuery(document).ready(function ($) {
       const imgSrc = $card.data('img') || '';
       const videoType = $card.data('video-type') || 'none';
       const videoSrc = $card.data('video-src') || '';
+      const videoPermalink = $card.data('video-permalink') || videoSrc;
 
       $('#galleryLightboxCat').text(catLabel);
       $('#galleryLightboxTitle').text(title);
@@ -434,10 +435,27 @@ jQuery(document).ready(function ($) {
           const $ratio = $('<div class="ratio ratio-16x9 w-100"></div>');
           $ratio.append($('<iframe allowfullscreen allow="autoplay; encrypted-media"></iframe>').attr('src', videoSrc));
           $stage.append($ratio);
+        } else if (videoType === 'instagram') {
+          const $wrap = $('<div class="d-flex flex-column align-items-center w-100 py-2"></div>');
+          $wrap.append(
+            $('<iframe class="gallery-lightbox-ig-frame" allowfullscreen allow="autoplay; encrypted-media"></iframe>')
+              .attr('src', videoSrc)
+              .attr('title', title)
+          );
+          if (videoPermalink) {
+            $wrap.append(
+              $('<a target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm mt-3"></a>')
+                .attr('href', videoPermalink)
+                .html('<i class="fa-brands fa-instagram me-1"></i> OPEN ON INSTAGRAM')
+            );
+          }
+          $stage.append($wrap);
         } else {
           const $wrap = $('<div class="text-center p-4 w-100"></div>');
           if (imgSrc) {
             $wrap.append($('<img class="gallery-lightbox-img rounded mb-3">').attr('src', imgSrc).attr('alt', title));
+          } else {
+            $wrap.append($('<div class="py-4 text-white-50"><i class="fa-solid fa-film fs-1 text-danger d-block mb-2"></i></div>'));
           }
           $wrap.append(
             $('<div></div>').append(

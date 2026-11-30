@@ -301,7 +301,7 @@ function hum_get_file_url( $selector, $post_id = false ) {
 }
 
 /**
- * Parse a video URL or media file into an embed type (mp4, iframe, or external).
+ * Parse a video URL or media file into an embed type (mp4, iframe, instagram, external).
  */
 function hum_parse_video_embed( $raw_url ) {
 	$url = trim( (string) $raw_url );
@@ -309,6 +309,7 @@ function hum_parse_video_embed( $raw_url ) {
 		return array(
 			'type'            => 'none',
 			'src'             => '',
+			'permalink'       => '',
 			'poster_fallback' => '',
 		);
 	}
@@ -319,22 +320,38 @@ function hum_parse_video_embed( $raw_url ) {
 		return array(
 			'type'            => 'mp4',
 			'src'             => $url,
+			'permalink'       => $url,
 			'poster_fallback' => '',
 		);
 	}
 
-	if ( preg_match( '~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{6,})~', $url, $m ) ) {
+	if ( preg_match( '~(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{6,})~i', $url, $m ) ) {
 		return array(
 			'type'            => 'iframe',
 			'src'             => 'https://www.youtube.com/embed/' . $m[1] . '?autoplay=1&rel=0',
+			'permalink'       => $url,
 			'poster_fallback' => 'https://img.youtube.com/vi/' . $m[1] . '/hqdefault.jpg',
 		);
 	}
 
-	if ( preg_match( '~vimeo\.com/(?:video/)?(\d+)~', $url, $m ) ) {
+	if ( preg_match( '~vimeo\.com/(?:video/)?(\d+)~i', $url, $m ) ) {
 		return array(
 			'type'            => 'iframe',
 			'src'             => 'https://player.vimeo.com/video/' . $m[1] . '?autoplay=1',
+			'permalink'       => $url,
+			'poster_fallback' => '',
+		);
+	}
+
+	if ( preg_match( '~instagram\.com/(?:[^/]+/)?(reel|reels|p|tv)/([A-Za-z0-9_-]+)~i', $url, $m ) ) {
+		$kind = strtolower( $m[1] );
+		if ( 'reels' === $kind ) {
+			$kind = 'reel';
+		}
+		return array(
+			'type'            => 'instagram',
+			'src'             => 'https://www.instagram.com/' . $kind . '/' . $m[2] . '/embed/',
+			'permalink'       => $url,
 			'poster_fallback' => '',
 		);
 	}
@@ -342,6 +359,116 @@ function hum_parse_video_embed( $raw_url ) {
 	return array(
 		'type'            => 'external',
 		'src'             => $url,
+		'permalink'       => $url,
 		'poster_fallback' => '',
 	);
 }
+
+/**
+ * Fetch and locally cache a remote video thumbnail (Instagram / Vimeo) for Gallery items.
+ */
+function hum_fetch_remote_video_thumbnail( $post_id, $raw_url, $force = false ) {
+	$url = trim( (string) $raw_url );
+	if ( ! $post_id || '' === $url ) {
+		return 0;
+	}
+
+	$url_hash  = md5( $url );
+	$cached_id = (int) get_post_meta( $post_id, '_hum_auto_thumb_id', true );
+	$last_hash = (string) get_post_meta( $post_id, '_hum_auto_thumb_url_hash', true );
+
+	if ( $cached_id > 0 && $last_hash === $url_hash && wp_attachment_is_image( $cached_id ) ) {
+		return $cached_id;
+	}
+
+	$transient_key = 'hum_gal_thumb_try_' . (int) $post_id;
+	if ( ! $force && get_transient( $transient_key ) === $url_hash ) {
+		return 0;
+	}
+
+	$embed      = hum_parse_video_embed( $url );
+	$remote_img = '';
+	$req_args   = array(
+		'timeout' => 5,
+		'headers' => array(
+			'User-Agent'      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+			'Accept-Language' => 'en-US,en;q=0.9',
+		),
+	);
+
+	if ( 'instagram' === $embed['type'] ) {
+		$res = wp_remote_get( $embed['src'], $req_args );
+		if ( ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res ) ) {
+			$body = (string) wp_remote_retrieve_body( $res );
+			if ( preg_match( '/<img[^>]+class=["\'][^"\']*EmbeddedMediaImage[^"\']*["\'][^>]+src=["\']([^"\']+)/i', $body, $m )
+				|| preg_match( '/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)/i', $body, $m )
+				|| preg_match( '/"display_url":"([^"]+)"/i', $body, $m ) ) {
+				$remote_img = html_entity_decode( stripcslashes( $m[1] ), ENT_QUOTES, 'UTF-8' );
+			}
+		}
+	} elseif ( 'iframe' === $embed['type'] && false !== stripos( $url, 'vimeo.com' ) ) {
+		$res = wp_remote_get( 'https://vimeo.com/api/oembed.json?url=' . rawurlencode( $url ), $req_args );
+		if ( ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res ) ) {
+			$data = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+			if ( ! empty( $data['thumbnail_url'] ) ) {
+				$remote_img = $data['thumbnail_url'];
+			}
+		}
+	}
+
+	if ( '' === $remote_img ) {
+		set_transient( $transient_key, $url_hash, 15 * MINUTE_IN_SECONDS );
+		return 0;
+	}
+
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+
+	$tmp_file = download_url( $remote_img, 8 );
+	if ( is_wp_error( $tmp_file ) ) {
+		set_transient( $transient_key, $url_hash, 15 * MINUTE_IN_SECONDS );
+		return 0;
+	}
+
+	$file_array = array(
+		'name'     => 'gallery-video-' . (int) $post_id . '.jpg',
+		'tmp_name' => $tmp_file,
+	);
+	$attach_id  = media_handle_sideload( $file_array, $post_id, get_the_title( $post_id ) );
+	if ( is_wp_error( $attach_id ) ) {
+		@unlink( $tmp_file );
+		set_transient( $transient_key, $url_hash, 15 * MINUTE_IN_SECONDS );
+		return 0;
+	}
+
+	update_post_meta( $post_id, '_hum_auto_thumb_id', (int) $attach_id );
+	update_post_meta( $post_id, '_hum_auto_thumb_url_hash', $url_hash );
+	delete_transient( $transient_key );
+
+	return (int) $attach_id;
+}
+
+/**
+ * Automatically cache remote video thumbnail when a Gallery Item is saved in WP Admin.
+ */
+function hum_sync_gallery_video_thumbnail_on_save( $post_id ) {
+	if ( ! is_numeric( $post_id ) || 'hum_gallery' !== get_post_type( (int) $post_id ) ) {
+		return;
+	}
+
+	$post_id = (int) $post_id;
+	if ( 'video' !== hum_get_field( 'gallery_media_type', $post_id, 'photo' ) ) {
+		return;
+	}
+
+	if ( has_post_thumbnail( $post_id ) || '' !== hum_get_image_url( 'gallery_photo', $post_id, '' ) ) {
+		return;
+	}
+
+	$video_url = hum_get_field( 'gallery_video_url', $post_id, '' );
+	if ( $video_url ) {
+		hum_fetch_remote_video_thumbnail( $post_id, $video_url, true );
+	}
+}
+add_action( 'acf/save_post', 'hum_sync_gallery_video_thumbnail_on_save', 20 );

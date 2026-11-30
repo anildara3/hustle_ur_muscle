@@ -414,7 +414,7 @@ $first_slide        = $slides[0];
 		<div class="container-fluid p-0">
 			<div class="row g-0 align-items-stretch">
 
-				<div class="col-lg-6" data-aos="fade-right">
+				<div class="col-lg-6 contact-img-col" data-aos="fade-right">
 					<img src="<?php echo esc_url( hum_get_image_url( 'home_contact_img', $front_id, 'assets/images/sagar-soma.png' ) ); ?>" alt="Coach Sagar Soma Hustle Ur Muscle" class="contact-img-side">
 				</div>
 
