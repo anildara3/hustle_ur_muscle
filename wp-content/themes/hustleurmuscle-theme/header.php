@@ -56,7 +56,11 @@ $top_anchor    = is_front_page() ? '#hero' : '#top';
 	<meta name="theme-color" content="#ff3344">
 
 	<!-- Favicon -->
-	<link rel="icon" type="image/png" href="<?php echo esc_url( $favicon_url ); ?>">
+	<?php
+	$favicon_mime_data = wp_check_filetype( (string) wp_parse_url( $favicon_url, PHP_URL_PATH ) );
+	$favicon_mime      = ! empty( $favicon_mime_data['type'] ) ? $favicon_mime_data['type'] : 'image/png';
+	?>
+	<link rel="icon" type="<?php echo esc_attr( $favicon_mime ); ?>" href="<?php echo esc_url( $favicon_url ); ?>">
 
 	<!-- Google Fonts Preconnect -->
 	<link rel="preconnect" href="https://fonts.googleapis.com">

@@ -74,7 +74,7 @@ function hum_register_acf_field_groups() {
 				hum_acf_field( 'field_hum_prog_tab_card', 'Programs Grid Card', '', 'tab' ),
 				hum_acf_field( 'field_hum_prog_badge', 'Category Badge', 'program_badge', 'text', array( 'default_value' => 'HYPERTROPHY' ) ),
 				hum_acf_field( 'field_hum_prog_duration', 'Duration Label', 'program_duration', 'text', array( 'default_value' => '12 WEEKS' ) ),
-				hum_acf_field( 'field_hum_prog_price', 'Price', 'program_price', 'text', array( 'default_value' => '$129' ) ),
+				hum_acf_field( 'field_hum_prog_price', 'Price', 'program_price', 'text', array( 'default_value' => '₹129', 'instructions' => 'Leave empty to hide the price on the Programs grid and detail page.' ) ),
 				hum_acf_field( 'field_hum_prog_unit', 'Price Unit', 'program_price_unit', 'text', array( 'default_value' => '/ plan' ) ),
 				hum_acf_field( 'field_hum_prog_featured', 'Highlight Card with Red Border (VIP)?', 'program_featured_border', 'true_false', array( 'ui' => 1 ) ),
 				hum_acf_field( 'field_hum_prog_features', 'Card Feature Bullets (1 per line)', 'program_features', 'textarea', array( 'rows' => 4 ) ),
@@ -336,7 +336,7 @@ function hum_register_acf_field_groups() {
 				hum_acf_field( 'field_hum_p4_desc', 'Pillar 4 Text', 'pillar_4_desc', 'textarea', array( 'rows' => 2 ) ),
 
 				hum_acf_field( 'field_hum_ab_tab_cta', 'Video CTA Banner', '', 'tab' ),
-				hum_acf_field( 'field_hum_ab_vurl', 'Video Play URL', 'about_video_url', 'url', array( 'default_value' => 'https://www.youtube.com' ) ),
+				hum_acf_field( 'field_hum_ab_vurl', 'Video Play URL', 'about_video_url', 'url', array( 'default_value' => 'https://www.youtube.com/@sagarsomahustleurmuscle' ) ),
 				hum_acf_field( 'field_hum_ab_vtitle', 'Video Banner Heading', 'about_video_title', 'text', array( 'default_value' => 'PUSH BEYOND YOUR LIMITS WITH COACH SAGAR SOMA' ) ),
 				hum_acf_field( 'field_hum_ab_vdesc', 'Video Banner Subtext', 'about_video_desc', 'text', array( 'default_value' => 'Join Hustle Ur Muscle today and unlock the body and mindset you have always envisioned.' ) ),
 				hum_acf_field( 'field_hum_ab_vimg', 'Video Banner Background Image', 'about_video_img', 'image' ),

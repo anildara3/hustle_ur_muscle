@@ -675,6 +675,10 @@ img {
   display: block;
 }
 
+.about-title.about-story-title {
+  font-size: clamp(1.6rem, 3.35vw, 3.4rem);
+}
+
 .about-lead {
   font-size: 1.25rem;
   font-weight: 600;

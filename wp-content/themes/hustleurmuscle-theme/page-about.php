@@ -13,7 +13,6 @@ $contact_url   = hustleurmuscle_get_page_url( array( 'contact', 'contacts' ) );
 $instagram_url = hustleurmuscle_get_option( 'hum_instagram_url', 'https://www.instagram.com/ssagarsomahustleurmuscle/' );
 $facebook_url  = hustleurmuscle_get_option( 'hum_facebook_url', 'https://www.facebook.com/hustleurmuscle/' );
 $whatsapp_url  = hustleurmuscle_get_option( 'hum_whatsapp_url', 'https://wa.me/' );
-$youtube_url   = hustleurmuscle_get_option( 'hum_youtube_url', 'https://www.youtube.com' );
 ?>
 
 	<!-- ===================================================================
@@ -45,7 +44,7 @@ $youtube_url   = hustleurmuscle_get_option( 'hum_youtube_url', 'https://www.yout
 
 				<div class="col-lg-6" data-aos="fade-right">
 					<span class="section-tag with-line"><?php echo esc_html( hum_get_field( 'about_story_tag', $page_id, 'THE HUSTLE STORY' ) ); ?></span>
-					<h2 class="about-title">
+					<h2 class="about-title about-story-title">
 						<?php echo esc_html( hum_get_field( 'about_story_title_1', $page_id, 'WE ARE PASSIONATE ABOUT' ) ); ?>
 						<span class="text-danger-custom"><?php echo esc_html( hum_get_field( 'about_story_title_2', $page_id, 'REAL TRANSFORMATION' ) ); ?></span>
 					</h2>
@@ -246,7 +245,7 @@ $youtube_url   = hustleurmuscle_get_option( 'hum_youtube_url', 'https://www.yout
 	     =================================================================== -->
 	<section class="video-cta-banner video-cta-bg-gym" style="background-image: url('<?php echo esc_url( hum_get_image_url( 'about_video_img', $page_id, 'assets/images/banner-gym.jpg' ) ); ?>');">
 		<div class="container px-lg-4 position-relative z-index-2" data-aos="zoom-in">
-			<a href="<?php echo esc_url( hum_get_field( 'about_video_url', $page_id, $youtube_url ) ); ?>" target="_blank" rel="noopener noreferrer" class="video-play-btn" title="Watch Workout Showcase">
+			<a href="<?php echo esc_url( hum_get_field( 'about_video_url', $page_id, 'https://www.youtube.com/@sagarsomahustleurmuscle' ) ); ?>" target="_blank" rel="noopener noreferrer" class="video-play-btn" title="Watch Workout Showcase">
 				<i class="fa-solid fa-play"></i>
 			</a>
 			<h2 class="display-4 fw-bold heading-font text-uppercase mb-3">

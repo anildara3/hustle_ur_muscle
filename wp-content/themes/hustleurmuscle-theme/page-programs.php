@@ -60,8 +60,9 @@ $page_id   = get_queried_object_id();
 						$pid       = get_the_ID();
 						$badge     = hum_get_field( 'program_badge', $pid, 'FITNESS' );
 						$duration  = hum_get_field( 'program_duration', $pid, '12 WEEKS' );
-						$price     = hum_get_field( 'program_price', $pid, '$129' );
-						$unit      = hum_get_field( 'program_price_unit', $pid, '/ plan' );
+						$price     = hum_get_cpt_optional_field( 'program_price', $pid, '₹129' );
+						$unit      = hum_get_cpt_optional_field( 'program_price_unit', $pid, '/ plan' );
+						$has_price = '' !== trim( (string) $price );
 						$featured  = hum_get_bool_field( 'program_featured_border', $pid, false );
 						$features  = hum_split_lines( hum_get_field( 'program_features', $pid, '' ) );
 						$img_url   = has_post_thumbnail( $pid ) ? get_the_post_thumbnail_url( $pid, 'medium_large' ) : $theme_uri . '/assets/images/banner-gym.jpg';
@@ -84,8 +85,10 @@ $page_id   = get_queried_object_id();
 										</ul>
 									<?php endif; ?>
 									<div class="program-footer-bar">
-										<div class="program-price"><?php echo esc_html( $price ); ?> <span><?php echo esc_html( $unit ); ?></span></div>
-										<a href="<?php the_permalink(); ?>" class="btn-fitness-red py-2 px-3 fs-6">
+										<?php if ( $has_price ) : ?>
+											<div class="program-price"><?php echo esc_html( $price ); ?><?php if ( '' !== trim( (string) $unit ) ) : ?> <span><?php echo esc_html( $unit ); ?></span><?php endif; ?></div>
+										<?php endif; ?>
+										<a href="<?php the_permalink(); ?>" class="btn-fitness-red py-2 px-3 fs-6<?php echo $has_price ? '' : ' ms-auto'; ?>">
 											VIEW DETAILS <i class="fa-solid fa-arrow-right ms-1"></i>
 										</a>
 									</div>

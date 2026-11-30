@@ -1,5 +1,7 @@
 # Ignore WordPress core files, wp-config.php, and root files
 /*
+!/.vscode/
+!/.vscode/settings.json
 
 # Track .gitignore and wp-content/
 !.gitignore

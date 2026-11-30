@@ -109,7 +109,7 @@ $email = hustleurmuscle_get_option( 'hum_email', 'info@hustleurmuscle.in' );
 							<div class="policy-section" id="term-payments">
 								<h2 class="policy-section-title">4. Payments, Subscriptions &amp; Refund Terms</h2>
 								<p class="policy-text">
-									All package prices, digital training programs, and subscription fees are listed in USD or applicable local currency. Payments must be settled prior to commencing workouts or receiving digital program downloads.
+									All package prices, digital training programs, and subscription fees are listed in INR (₹) or applicable local currency. Payments must be settled prior to commencing workouts or receiving digital program downloads.
 								</p>
 								<div class="policy-callout-info">
 									<p><strong><i class="fa-solid fa-receipt text-primary me-2"></i> Digital Program Refund Policy:</strong> Because custom diet protocols, workout schedules, and video libraries are delivered immediately in full, payments for digital plans (such as the 12-Week Hypertrophy or 8-Week Fat Loss plans) are non-refundable once downloaded or accessed in the client app.</p>

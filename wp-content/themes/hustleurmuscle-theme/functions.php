@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HUM_THEME_VERSION', '1.1.7' );
+define( 'HUM_THEME_VERSION', '1.1.8' );
 
 require_once get_template_directory() . '/inc/helpers.php';
 require_once get_template_directory() . '/inc/post-types.php';
@@ -381,3 +381,87 @@ function hustleurmuscle_handle_form_submission() {
 }
 add_action( 'wp_ajax_hum_submit_form', 'hustleurmuscle_handle_form_submission' );
 add_action( 'wp_ajax_nopriv_hum_submit_form', 'hustleurmuscle_handle_form_submission' );
+
+/**
+ * Enable full .webp upload, validation, metadata, and display support across WordPress & ACF.
+ */
+function hum_enable_webp_upload_mimes( $mimes ) {
+	if ( ! isset( $mimes['webp'] ) ) {
+		$mimes['webp'] = 'image/webp';
+	}
+	return $mimes;
+}
+add_filter( 'upload_mimes', 'hum_enable_webp_upload_mimes' );
+
+/**
+ * Validate .webp files cleanly via RIFF/WEBP magic header even if fileinfo misidentifies them.
+ */
+function hum_validate_webp_filetype_and_ext( $data, $file, $filename, $mimes, $real_mime = false ) {
+	if ( ! empty( $data['ext'] ) && ! empty( $data['type'] ) ) {
+		return $data;
+	}
+
+	if ( 'webp' === strtolower( pathinfo( (string) $filename, PATHINFO_EXTENSION ) ) ) {
+		$detected = ( 'image/webp' === $real_mime ) ? 'image/webp' : wp_get_image_mime( $file );
+		if ( 'image/webp' === $detected ) {
+			$data['ext']  = 'webp';
+			$data['type'] = 'image/webp';
+		}
+	}
+
+	return $data;
+}
+add_filter( 'wp_check_filetype_and_ext', 'hum_validate_webp_filetype_and_ext', 10, 5 );
+
+/**
+ * Allow .webp uploads through Plupload & REST API even if GD/Imagick lacks WebP resizing.
+ */
+function hum_allow_webp_rest_upload( $prevent, $mime_type = null ) {
+	if ( 'image/webp' === $mime_type ) {
+		return false;
+	}
+	return $prevent;
+}
+add_filter( 'wp_prevent_unsupported_mime_type_uploads', 'hum_allow_webp_rest_upload', 10, 2 );
+
+function hum_allow_webp_plupload_settings( $settings ) {
+	if ( is_array( $settings ) && isset( $settings['webp_upload_error'] ) ) {
+		unset( $settings['webp_upload_error'] );
+	}
+	return $settings;
+}
+add_filter( 'plupload_default_settings', 'hum_allow_webp_plupload_settings' );
+add_filter( 'plupload_init', 'hum_allow_webp_plupload_settings' );
+
+/**
+ * Mark verified WebP files displayable and ensure width/height metadata exist.
+ */
+function hum_webp_is_displayable_image( $result, $path ) {
+	if ( ! $result && is_string( $path ) && is_readable( $path ) && 'image/webp' === wp_get_image_mime( $path ) ) {
+		return true;
+	}
+	return $result;
+}
+add_filter( 'file_is_displayable_image', 'hum_webp_is_displayable_image', 10, 2 );
+
+function hum_ensure_webp_attachment_metadata( $metadata, $attachment_id ) {
+	if ( 'image/webp' !== get_post_mime_type( $attachment_id ) ) {
+		return $metadata;
+	}
+
+	$file = get_attached_file( $attachment_id );
+	if ( ! $file || ! is_readable( $file ) ) {
+		return $metadata;
+	}
+
+	if ( empty( $metadata['width'] ) || empty( $metadata['height'] ) ) {
+		$info = wp_get_webp_info( $file );
+		if ( ! empty( $info['width'] ) && ! empty( $info['height'] ) ) {
+			$metadata['width']  = (int) $info['width'];
+			$metadata['height'] = (int) $info['height'];
+		}
+	}
+
+	return $metadata;
+}
+add_filter( 'wp_generate_attachment_metadata', 'hum_ensure_webp_attachment_metadata', 10, 2 );

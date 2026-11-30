@@ -21,8 +21,9 @@ $duration     = hum_get_field( 'program_duration', $pid, '12 WEEKS' );
 $intensity    = hum_get_field( 'program_intensity', $pid, 'INTERMEDIATE+' );
 $frequency    = hum_get_field( 'program_frequency', $pid, '5 DAYS / WK' );
 $goal         = hum_get_field( 'program_goal', $pid, 'LEAN MUSCLE' );
-$price        = hum_get_field( 'program_price', $pid, '$129' );
-$price_unit   = hum_get_field( 'program_price_unit', $pid, '/ one-time' );
+$price        = hum_get_cpt_optional_field( 'program_price', $pid, '₹129' );
+$price_unit   = hum_get_cpt_optional_field( 'program_price_unit', $pid, '/ one-time' );
+$has_price    = '' !== trim( (string) $price );
 $feat_img     = ( $pid && has_post_thumbnail( $pid ) ) ? get_the_post_thumbnail_url( $pid, 'large' ) : $theme_uri . '/assets/images/banner-gym.jpg';
 
 $quote        = hum_get_field( 'program_quote', $pid, '"Muscle hypertrophy is not an accident—it is a calculated biological adaptation to progressive tension and intelligent recovery."' );
@@ -240,9 +241,11 @@ if ( '' === trim( wp_strip_all_tags( $content_html ) ) ) {
 				<div class="col-lg-4">
 					<aside class="program-pricing-sidebar" data-aos="fade-left">
 
-						<div class="sidebar-price-tag">
-							<?php echo esc_html( $price ); ?> <span><?php echo esc_html( $price_unit ); ?></span>
-						</div>
+						<?php if ( $has_price ) : ?>
+							<div class="sidebar-price-tag">
+								<?php echo esc_html( $price ); ?><?php if ( '' !== trim( (string) $price_unit ) ) : ?> <span><?php echo esc_html( $price_unit ); ?></span><?php endif; ?>
+							</div>
+						<?php endif; ?>
 						<p class="text-white-50 small mb-4"><?php echo esc_html( $sidebar_desc ); ?></p>
 
 						<a href="#" class="btn-fitness-red w-100 py-3 fs-5 mb-3" data-bs-toggle="modal" data-bs-target="#consultationModal">
