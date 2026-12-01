@@ -97,6 +97,17 @@ function hum_register_custom_post_types() {
 			'has_archive' => false,
 			'slug'        => '',
 		),
+		'hum_inquiry'     => array(
+			'singular'    => 'Inquiry',
+			'plural'      => 'Inquiries',
+			'menu_name'   => 'Inquiries',
+			'icon'        => 'dashicons-email-alt',
+			'position'    => 29,
+			'supports'    => array( 'title', 'editor' ),
+			'publicly'    => false,
+			'has_archive' => false,
+			'slug'        => '',
+		),
 	);
 
 	foreach ( $post_types as $post_type => $cfg ) {
@@ -161,3 +172,48 @@ function hum_register_custom_post_types() {
 	);
 }
 add_action( 'init', 'hum_register_custom_post_types' );
+
+/**
+ * Custom admin columns for Dashboard -> Inquiries (hum_inquiry CPT).
+ */
+function hum_inquiry_admin_columns( $columns ) {
+	return array(
+		'cb'          => isset( $columns['cb'] ) ? $columns['cb'] : '<input type="checkbox" />',
+		'title'       => 'Lead / Form',
+		'inq_phone'   => 'Phone',
+		'inq_email'   => 'Email',
+		'inq_goal'    => 'Program / Goal',
+		'inq_details' => 'Time / City',
+		'inq_mail'    => 'Email Delivery',
+		'date'        => 'Date',
+	);
+}
+add_filter( 'manage_hum_inquiry_posts_columns', 'hum_inquiry_admin_columns' );
+
+function hum_inquiry_admin_column_content( $column, $post_id ) {
+	switch ( $column ) {
+		case 'inq_phone':
+			echo esc_html( (string) get_post_meta( $post_id, '_hum_inq_phone', true ) );
+			break;
+		case 'inq_email':
+			echo esc_html( (string) get_post_meta( $post_id, '_hum_inq_email', true ) );
+			break;
+		case 'inq_goal':
+			$g = (string) get_post_meta( $post_id, '_hum_inq_goal', true );
+			echo esc_html( $g ? $g : '—' );
+			break;
+		case 'inq_details':
+			$parts = array_filter(
+				array(
+					(string) get_post_meta( $post_id, '_hum_inq_time', true ),
+					(string) get_post_meta( $post_id, '_hum_inq_city', true ),
+				)
+			);
+			echo esc_html( ! empty( $parts ) ? implode( ' • ', $parts ) : '—' );
+			break;
+		case 'inq_mail':
+			echo esc_html( (string) get_post_meta( $post_id, '_hum_inq_mail_status', true ) );
+			break;
+	}
+}
+add_action( 'manage_hum_inquiry_posts_custom_column', 'hum_inquiry_admin_column_content', 10, 2 );

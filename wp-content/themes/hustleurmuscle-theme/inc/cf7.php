@@ -13,6 +13,189 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_filter( 'wpcf7_autop_or_not', '__return_false' );
 
 /**
+ * Determine whether the site is running on a local development hostname.
+ */
+function hum_is_local_host() {
+	if ( function_exists( 'wp_get_environment_type' ) && 'local' === wp_get_environment_type() ) {
+		return true;
+	}
+
+	$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	return in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true )
+		|| str_ends_with( $host, '.local' )
+		|| str_ends_with( $host, '.test' );
+}
+
+/**
+ * Track the Inquiry CPT ID created during the current form submission request.
+ */
+function hum_active_inquiry_id( $set_id = null ) {
+	static $inquiry_id = 0;
+	if ( null !== $set_id ) {
+		$inquiry_id = (int) $set_id;
+	}
+	return $inquiry_id;
+}
+
+/**
+ * Normalize a CF7 posted field value (string or single-item array) into trimmed text.
+ */
+function hum_cf7_scalar_value( $data, $key ) {
+	if ( empty( $data[ $key ] ) ) {
+		return '';
+	}
+	$val = is_array( $data[ $key ] ) ? reset( $data[ $key ] ) : $data[ $key ];
+	return sanitize_text_field( (string) $val );
+}
+
+/**
+ * Persist a contact or consultation form submission into the hum_inquiry CPT.
+ */
+function hum_record_inquiry( array $fields ) {
+	$name       = isset( $fields['name'] ) ? sanitize_text_field( (string) $fields['name'] ) : '';
+	$phone      = isset( $fields['phone'] ) ? sanitize_text_field( (string) $fields['phone'] ) : '';
+	$email      = isset( $fields['email'] ) ? sanitize_email( (string) $fields['email'] ) : '';
+	$goal       = isset( $fields['goal'] ) ? sanitize_text_field( (string) $fields['goal'] ) : '';
+	$time       = isset( $fields['time'] ) ? sanitize_text_field( (string) $fields['time'] ) : '';
+	$city       = isset( $fields['city'] ) ? sanitize_text_field( (string) $fields['city'] ) : '';
+	$message    = isset( $fields['message'] ) ? sanitize_textarea_field( (string) $fields['message'] ) : '';
+	$form_id    = isset( $fields['form_id'] ) ? (int) $fields['form_id'] : 0;
+	$form_title = isset( $fields['form_title'] ) ? sanitize_text_field( (string) $fields['form_title'] ) : 'Website Form';
+
+	$lines = array(
+		'Form: ' . $form_title,
+		'Name: ' . $name,
+		'Phone: ' . $phone,
+	);
+	if ( $email ) {
+		$lines[] = 'Email: ' . $email;
+	}
+	if ( $goal ) {
+		$lines[] = 'Program / Goal: ' . $goal;
+	}
+	if ( $time ) {
+		$lines[] = 'Preferred Time: ' . $time;
+	}
+	if ( $city ) {
+		$lines[] = 'City / Location: ' . $city;
+	}
+	if ( $message ) {
+		$lines[] = '';
+		$lines[] = 'Message:';
+		$lines[] = $message;
+	}
+
+	$post_title = trim( $name . ( $form_title ? ' — ' . $form_title : '' ) );
+	if ( '' === $post_title ) {
+		$post_title = 'Inquiry (' . current_time( 'Y-m-d H:i' ) . ')';
+	}
+
+	$inquiry_id = wp_insert_post(
+		array(
+			'post_type'    => 'hum_inquiry',
+			'post_status'  => 'publish',
+			'post_title'   => $post_title,
+			'post_content' => implode( "\n", $lines ),
+		)
+	);
+
+	if ( is_wp_error( $inquiry_id ) || ! $inquiry_id ) {
+		return 0;
+	}
+
+	$meta = array(
+		'_hum_inq_name'        => $name,
+		'_hum_inq_phone'       => $phone,
+		'_hum_inq_email'       => $email,
+		'_hum_inq_goal'        => $goal,
+		'_hum_inq_time'        => $time,
+		'_hum_inq_city'        => $city,
+		'_hum_inq_message'     => $message,
+		'_hum_inq_form_id'     => $form_id,
+		'_hum_inq_form_title'  => $form_title,
+		'_hum_inq_mail_status' => 'Pending',
+	);
+	foreach ( $meta as $m_key => $m_val ) {
+		update_post_meta( $inquiry_id, $m_key, $m_val );
+	}
+
+	return (int) $inquiry_id;
+}
+
+/**
+ * Save Contact Form 7 submissions to Dashboard -> Inquiries before mail delivery runs.
+ */
+function hum_capture_cf7_inquiry( $contact_form, &$abort, $submission = null ) {
+	if ( ! $submission instanceof WPCF7_Submission ) {
+		return;
+	}
+
+	$data    = $submission->get_posted_data();
+	$service = hum_cf7_scalar_value( $data, 'your-service' );
+	$goal    = hum_cf7_scalar_value( $data, 'your-goal' );
+
+	$inquiry_id = hum_record_inquiry(
+		array(
+			'name'       => hum_cf7_scalar_value( $data, 'your-name' ),
+			'phone'      => hum_cf7_scalar_value( $data, 'your-phone' ),
+			'email'      => hum_cf7_scalar_value( $data, 'your-email' ),
+			'goal'       => $service ? $service : $goal,
+			'time'       => hum_cf7_scalar_value( $data, 'preferred-time' ),
+			'city'       => hum_cf7_scalar_value( $data, 'your-city' ),
+			'message'    => isset( $data['your-message'] ) ? (string) $data['your-message'] : '',
+			'form_id'    => $contact_form instanceof WPCF7_ContactForm ? $contact_form->id() : 0,
+			'form_title' => $contact_form instanceof WPCF7_ContactForm ? $contact_form->title() : 'Contact Form 7',
+		)
+	);
+
+	hum_active_inquiry_id( $inquiry_id );
+}
+add_action( 'wpcf7_before_send_mail', 'hum_capture_cf7_inquiry', 10, 3 );
+
+function hum_mark_cf7_inquiry_sent() {
+	$inquiry_id = hum_active_inquiry_id();
+	if ( $inquiry_id > 0 ) {
+		update_post_meta( $inquiry_id, '_hum_inq_mail_status', 'Sent' );
+	}
+}
+add_action( 'wpcf7_mail_sent', 'hum_mark_cf7_inquiry_sent' );
+
+function hum_record_cf7_wp_mail_error( $wp_error ) {
+	$inquiry_id = hum_active_inquiry_id();
+	if ( $inquiry_id > 0 && is_wp_error( $wp_error ) ) {
+		update_post_meta( $inquiry_id, '_hum_inq_mail_error', sanitize_text_field( $wp_error->get_error_message() ) );
+	}
+}
+add_action( 'wp_mail_failed', 'hum_record_cf7_wp_mail_error' );
+
+function hum_mark_cf7_inquiry_mail_failed() {
+	$inquiry_id = hum_active_inquiry_id();
+	if ( $inquiry_id > 0 ) {
+		$status = hum_is_local_host() ? 'Saved Locally (No SMTP)' : 'Saved in Dashboard (Mail Error)';
+		update_post_meta( $inquiry_id, '_hum_inq_mail_status', $status );
+	}
+}
+add_action( 'wpcf7_mail_failed', 'hum_mark_cf7_inquiry_mail_failed' );
+
+/**
+ * Recover gracefully on localhost when SMTP isn't configured, provided the inquiry was saved to DB.
+ */
+function hum_cf7_local_mail_fallback( $result ) {
+	if ( empty( $result['status'] ) || 'mail_failed' !== $result['status'] ) {
+		return $result;
+	}
+
+	if ( hum_active_inquiry_id() > 0 && hum_is_local_host() ) {
+		$result['status']  = 'mail_sent';
+		$result['message'] = 'Thank you! Your inquiry has been received and saved in Inquiries (local server has no SMTP configured for email delivery).';
+	}
+
+	return $result;
+}
+add_filter( 'wpcf7_submission_result', 'hum_cf7_local_mail_fallback' );
+add_filter( 'wpcf7_feedback_response', 'hum_cf7_local_mail_fallback' );
+
+/**
  * Definition of the 3 default Contact Form 7 forms matching exact theme markup.
  */
 function hum_get_cf7_form_definitions() {

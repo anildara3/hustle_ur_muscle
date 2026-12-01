@@ -371,7 +371,24 @@ function hustleurmuscle_handle_form_submission() {
 		$headers[] = 'Reply-To: ' . $name . ' <' . $email . '>';
 	}
 
-	@wp_mail( $to, $subject, $body, $headers );
+	$inquiry_id = function_exists( 'hum_record_inquiry' ) ? hum_record_inquiry(
+		array(
+			'name'       => $name,
+			'phone'      => $phone,
+			'email'      => $email,
+			'goal'       => $goal,
+			'time'       => $time,
+			'city'       => $city,
+			'message'    => $message,
+			'form_title' => ucfirst( $form_type ) . ' Fallback Form',
+		)
+	) : 0;
+
+	$mail_ok = @wp_mail( $to, $subject, $body, $headers );
+	if ( $inquiry_id > 0 ) {
+		$status_label = $mail_ok ? 'Sent' : ( function_exists( 'hum_is_local_host' ) && hum_is_local_host() ? 'Saved Locally (No SMTP)' : 'Saved in Dashboard (Mail Error)' );
+		update_post_meta( $inquiry_id, '_hum_inq_mail_status', $status_label );
+	}
 
 	wp_send_json_success(
 		array(
