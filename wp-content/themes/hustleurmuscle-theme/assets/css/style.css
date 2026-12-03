@@ -47,6 +47,7 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  overflow-x: clip;
 }
 
 body {
@@ -54,7 +55,7 @@ body {
   color: var(--text-dark);
   background-color: var(--bg-light);
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1417,8 +1418,10 @@ select.form-fitness-control option {
   color: #8c95a2;
   margin-bottom: 1rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  row-gap: 6px;
+  column-gap: 12px;
 }
 
 .blog-meta i {
@@ -3279,9 +3282,54 @@ select.form-fitness-control option {
 }
 
 /* ===================================================================
-   RESPONSIVE QUERIES
+   RESPONSIVE QUERIES (TABLET & MOBILE)
    =================================================================== */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .main-header .container-fluid.px-lg-5 {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .navbar-brand-wrap {
+    gap: 8px;
+  }
+  .brand-logo-img {
+    height: 38px;
+  }
+  .brand-text {
+    font-size: 1.2rem;
+  }
+  .brand-subtext {
+    font-size: 0.62rem;
+    letter-spacing: 1.5px;
+  }
+  .navbar-nav .nav-link {
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+    padding: 0.5rem 0.55rem !important;
+    white-space: nowrap;
+  }
+  .navbar-nav .nav-link::after {
+    left: 0.55rem;
+    right: 0.55rem;
+  }
+  .nav-actions {
+    gap: 0.35rem;
+  }
+  .nav-actions > a.nav-icon-btn {
+    display: none !important;
+  }
+  .nav-actions .btn-fitness-blue {
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 991.98px) {
+  .row.g-5 {
+    --bs-gutter-x: 1.5rem;
+  }
   .hero-title {
     font-size: 3.5rem;
   }
@@ -3296,6 +3344,11 @@ select.form-fitness-control option {
     margin-top: -80px;
     margin-left: auto;
     margin-right: 20px;
+  }
+  .experience-badge {
+    top: 12px;
+    right: 12px;
+    padding: 12px 16px;
   }
   .goal-gallery-wrap {
     min-height: 420px;
@@ -3314,6 +3367,12 @@ select.form-fitness-control option {
     margin-top: 15px;
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
+  .navbar-collapse .nav-actions {
+    flex-wrap: wrap;
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
 }
 
 @media (max-width: 767.98px) {
@@ -3327,6 +3386,62 @@ select.form-fitness-control option {
     bottom: 20px;
     left: 20px;
   }
+  .section-full-service,
+  .section-services,
+  .section-goal,
+  .section-testimonials,
+  .section-blog {
+    padding: 70px 0;
+  }
+  .page-header-banner {
+    padding: 125px 0 65px;
+  }
+  .page-header-title {
+    font-size: clamp(2.1rem, 8vw, 3.2rem);
+  }
+  .video-cta-banner {
+    padding: 80px 0;
+  }
+  .about-img-main {
+    height: 320px;
+  }
+  .about-img-overlay-card {
+    width: 200px;
+    margin-top: -60px;
+    margin-right: 12px;
+  }
+  .about-img-sub {
+    height: 230px;
+  }
+  .goal-gallery-wrap {
+    min-height: 330px;
+    margin-bottom: 36px;
+  }
+  .goal-img-left {
+    height: 265px;
+  }
+  .goal-img-right {
+    height: 235px;
+    border-width: 4px;
+  }
+  .dual-banner-col {
+    min-height: 360px;
+    padding: 48px 20px;
+  }
+  .single-post-content {
+    padding: 24px 18px;
+  }
+  .quote-highlight {
+    padding: 18px 20px;
+    margin: 22px 0;
+    font-size: 1.05rem;
+  }
+  .policy-card {
+    padding: 28px 20px;
+  }
+  .map-wrap {
+    height: 300px;
+  }
   .footer-top-wrap {
     flex-direction: column;
     align-items: flex-start;
@@ -3334,5 +3449,68 @@ select.form-fitness-control option {
   .footer-legal-links {
     justify-content: flex-start;
     margin-top: 10px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .brand-logo-img {
+    height: 40px;
+  }
+  .brand-text {
+    font-size: 1.25rem;
+  }
+  .about-phone-box {
+    width: 100%;
+    padding: 14px 18px;
+  }
+  .post-author-box {
+    flex-direction: column;
+    text-align: center;
+    padding: 24px 18px;
+    gap: 14px;
+  }
+  .post-author-box .d-flex {
+    justify-content: center;
+  }
+  .program-meta-strip {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    padding: 18px 14px;
+  }
+  .meta-strip-item:nth-child(even) {
+    border-right: none;
+  }
+  .coach-contact-card {
+    padding: 24px 18px;
+  }
+  .coach-contact-header {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+  .coach-social-buttons {
+    flex-wrap: wrap;
+  }
+  .gallery-media-wrap {
+    height: 220px;
+  }
+  .footer-brand-side {
+    gap: 14px;
+  }
+  .footer-brand-logo-img {
+    height: 56px;
+  }
+  .floating-whatsapp {
+    bottom: 18px;
+    right: 16px;
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
+  }
+  .back-to-top {
+    bottom: 76px;
+    right: 20px;
+    width: 40px;
+    height: 40px;
   }
 }
